@@ -1,0 +1,8 @@
+tasks.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
