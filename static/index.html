@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab Task Board</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem}li{margin:.5rem 0}button{margin-left:.4rem}#error{color:#b00020}</style>
+</head><body>
+<h1>Lab Task Board</h1>
+<form id="add"><label>Judul <input id="title" required></label> <label>Deskripsi <input id="desc"></label> <button>Tambah</button></form>
+<p id="error" role="alert"></p><ul id="tasks"></ul>
+<script>
+const list=document.getElementById('tasks'),err=document.getElementById('error');
+async function api(path,opts){const r=await fetch(path,opts);const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+async function load(){err.textContent='';try{const{tasks}=await api('/api/tasks');list.replaceChildren();
+ if(!tasks.length){const li=document.createElement('li');li.textContent='Belum ada tugas.';list.append(li);}
+ for(const t of tasks){const li=document.createElement('li');
+  const label=document.createElement('span');label.textContent=t.title+(t.description?' — '+t.description:'')+' ['+t.status+']';li.append(label);
+  const next=document.createElement('button');next.textContent='Status berikutnya';
+  next.onclick=async()=>{const order=['pending','in_progress','done'];
+   const s=order[(order.indexOf(t.status)+1)%order.length];
+   try{await api('/api/tasks/'+t.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:s})});load();}
+   catch(e){err.textContent=e.message;}};
+  const del=document.createElement('button');del.textContent='Hapus';
+  del.onclick=async()=>{if(!confirm('Hapus tugas ini?'))return;
+   try{await api('/api/tasks/'+t.id,{method:'DELETE'});load();}catch(e){err.textContent=e.message;}};
+  const edit=document.createElement('button');edit.textContent='Edit judul';
+  edit.onclick=async()=>{const v=prompt('Judul baru',t.title);if(!v)return;
+   try{await api('/api/tasks/'+t.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:v})});load();}
+   catch(e){err.textContent=e.message;}};
+  li.append(next,edit,del);list.append(li);}}
+ catch(e){err.textContent='API gagal: '+e.message;}}
+document.getElementById('add').onsubmit=async e=>{e.preventDefault();
+ const input=document.getElementById('title');
+ try{await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:input.value,description:document.getElementById('desc').value})});
+  input.value='';document.getElementById('desc').value='';load();}catch(ex){err.textContent=ex.message;}};
+load();
+</script></body></html>
